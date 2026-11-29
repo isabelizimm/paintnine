@@ -2,7 +2,7 @@ import random
 import pandas as pd
 from pandas import concat
 from math import sqrt
-from plotnine import ggplot, aes, geom_polygon, coord_equal, theme_void, theme, element_rect
+from plotnine import ggplot, aes, geom_polygon, geom_point, coord_equal, theme_void, theme, element_rect
 
 # code adapted from https://art-from-code.netlify.app/day-1/session-3/
 
@@ -24,11 +24,10 @@ def edge_noise(size):
   return random.uniform(-size/2, size/2)
 
 def insert_edge(polygon, noise):
-  
+  polygon = polygon.copy()
   # sample and edge and remember its length
   ind = sample_edge(polygon)
   edge_len = polygon.seg_len[ind]
-
   # one endpoint of the old edge
   last_x = polygon.x[ind]
   last_y = polygon.y[ind]
@@ -46,24 +45,23 @@ def insert_edge(polygon, noise):
   new_row = dict(
     x = [new_x],
     y = [new_y],
-    seg_len = [edge_length(new_x, new_y, next_x, next_y)]
+    seg_len = [edge_length(new_x, next_x, new_y, next_y)]
   )
   
   # update the length of the 'old' edge
-  polygon.seg_len[ind] = edge_length(
-    last_x, last_y, new_x, new_y
+  polygon.loc[ind, 'seg_len'] = edge_length(
+    last_x, new_x, last_y, new_y
   )
   
   # insert a row
   if ind != len(polygon)-1:
     new_polygon = concat(
-      [polygon.iloc[0:ind],
+      [polygon.iloc[0:ind+1],
       pd.DataFrame(new_row),
-      polygon.iloc[ind:]]
+      polygon.iloc[ind+1:]]
   ).reset_index(drop=True)
   else:
-    new_polygon = concat(polygon, pd.DataFrame(new_row)).reset_index(drop=True)
-
+    new_polygon = concat([polygon, pd.DataFrame(new_row)]).reset_index(drop=True)
 
   return new_polygon
 
@@ -81,7 +79,7 @@ def show_polygon(polygon, show_vertices = True):
 
 def grow_polygon(polygon, iterations, noise=0.5, seed = None):
     
-    if seed:
+    if seed is not None:
       random.seed(seed)
 
     for i in range(1, iterations):
@@ -90,7 +88,7 @@ def grow_polygon(polygon, iterations, noise=0.5, seed = None):
     return polygon
 
 def grow_multipolygon(base_shape, iterations, n, seed = None):
-  if seed:
+  if seed is not None:
     random.seed(seed)
 
   polygons = pd.DataFrame(columns=['x', 'y', 'seg_len', 'id'])
