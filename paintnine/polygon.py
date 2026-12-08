@@ -24,7 +24,7 @@ def edge_noise(size):
   return random.uniform(-size/2, size/2)
 
 def insert_edge(polygon, noise):
-  polygon = polygon.copy()
+  polygon = polygon.astype({'seg_len': float})
   # sample and edge and remember its length
   ind = sample_edge(polygon)
   edge_len = polygon.seg_len[ind]
